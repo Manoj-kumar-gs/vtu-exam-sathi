@@ -1,13 +1,10 @@
 // app/api/upload/syllabus/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { connectDB } from "@/lib/mongodb";
 import { Subject } from "@/models/Subject";
 import { SyllabusExtractionSchema, VideoMappingSchema } from "@/lib/schemas";
-
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
-
+import { generateContentWithRetry } from "@/lib/gemini";
 async function fetchYoutubeTitle(url: string): Promise<string> {
   try {
     const res = await fetch(
@@ -38,7 +35,7 @@ export async function POST(req: NextRequest) {
     const base64Pdf = Buffer.from(bytes).toString("base64");
 
     // Step 1: Extract Subject, 5 Modules, Lab Experiments (with description & viva Q&A), and YouTube URLs
-    const pdfResponse = await ai.models.generateContent({
+    const pdfResponse = await generateContentWithRetry({
       model: "gemini-flash-latest",
       contents: [
         {
@@ -76,7 +73,7 @@ export async function POST(req: NextRequest) {
         }))
       );
 
-      const mapResponse = await ai.models.generateContent({
+      const mapResponse = await generateContentWithRetry({
         model: "gemini-flash-latest",
         contents: `
           Match each YouTube video below to the most relevant VTU Module (1-5) or Lab Experiment (use moduleNumber: 0 for labs) from this syllabus.
@@ -86,11 +83,11 @@ export async function POST(req: NextRequest) {
           
           Lab Experiments:
           ${JSON.stringify(
-            (parsedSyllabus.labExperiments || []).map((exp) => ({
-              experimentNumber: exp.experimentNumber,
-              experimentName: exp.experimentName,
-            }))
-          )}
+          (parsedSyllabus.labExperiments || []).map((exp) => ({
+            experimentNumber: exp.experimentNumber,
+            experimentName: exp.experimentName,
+          }))
+        )}
           
           YouTube Videos:
           ${JSON.stringify(videosWithTitles)}

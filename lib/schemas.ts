@@ -3,7 +3,7 @@ import { z } from "zod";
 
 // 1A. Schema for extracting Syllabus PDF + generating Lab Descriptions & Viva Q&A
 export const SyllabusExtractionSchema = z.object({
-  subjectCode: z.string().describe("Official VTU subject code in uppercase, e.g., 1BCHES102/202"),
+  subjectCode: z.string().describe("Primary Semester-1 VTU subject code only, without '/202', e.g., '1BCHES102' instead of '1BCHES102/202'"),
   name: z.string().describe("Full subject title from the syllabus"),
   cycle: z.enum(["P_CYCLE", "C_CYCLE"]).describe("Whether this belongs to Physics or Chemistry cycle"),
   modules: z

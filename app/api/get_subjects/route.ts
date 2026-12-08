@@ -8,7 +8,6 @@ export async function GET() {
     await connectDB();
     // Fetch all subjects sorted alphabetically by subjectCode
     const subjects = await Subject.find({}).sort({ subjectCode: 1 }).lean();
-    console.log("Fetched subjects:", subjects);
     return NextResponse.json({ subjects });
   } catch (error: any) {
     return NextResponse.json(
@@ -16,4 +15,4 @@ export async function GET() {
       { status: 500 }
     );
   }
-}
+} 

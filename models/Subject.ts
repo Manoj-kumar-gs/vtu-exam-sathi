@@ -11,7 +11,7 @@ export interface IVivaQuestion {
   question: string;
   answer: string;
 }
-
+ 
 export interface ILabExperiment {
   experimentNumber: number;
   experimentName: string;

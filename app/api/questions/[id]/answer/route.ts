@@ -39,23 +39,24 @@ export async function POST(
 
     // 4. Generate VTU exam-formatted answer using Gemini + syllabus context
     const aiResponse = await generateContentWithRetry({
-      model: "gemini-flash-latest",
+      model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
       contents: [
         `You are an expert VTU (Visvesvaraya Technological University) 1st-year engineering professor.
-Write a clear, high-scoring VTU semester exam answer for **${marks} Marks**.
+        Write a clear, high-scoring VTU semester exam answer for **${marks} Marks**.
 
-Subject: ${subject?.name || question.subjectCode} (${question.subjectCode})
-Module ${question.moduleNumber}: ${moduleInfo?.title || ""}
-Official VTU Syllabus Topics: ${moduleInfo?.topics?.join(", ") || "Standard VTU 1st-year curriculum"}
+        Subject: ${subject?.name || question.subjectCode} (${question.subjectCode})
+        Module ${question.moduleNumber}: ${moduleInfo?.title || ""}
+        Official VTU Syllabus Topics: ${moduleInfo?.syllabusText || "Standard VTU 1st-year curriculum"}
 
-Question: "${question.canonicalText}"
+        Question: "${question.canonicalText}"
 
-Formatting rules for ${marks} Marks:
-- Stay strictly within the scope of the official VTU syllabus topics listed above.
-- Structure with clean Markdown headings, bullet points, key formulas/equations, and a neat ASCII block diagram if the question asks for construction/working.
-// - Calibrate depth to ${marks} marks (~${marks * 45}-${marks * 60} words; concise for 6M, thorough with derivation/applications for 8M-10M).`,
-      ],
-    });
+        Formatting rules for ${marks} Marks:
+        - Stay strictly within the scope of the official VTU syllabus topics listed above.
+        - Do NOT use LaTeX or $ symbols. Write all chemical formulas, Greek letters, and powers using plain Unicode characters (e.g., C₂₂H₁₄, SiO₂, 10⁶, ΔV_th, μ).
+        - Structure with clean Markdown headings, bullet points, key formulas/equations, and a neat ASCII block diagram if the question asks for construction/working.
+        // - Calibrate depth to ${marks} marks (~${marks * 45}-${marks * 60} words; concise for 6M, thorough with derivation/applications for 8M-10M).`,
+              ],
+     });
 
     const generatedAnswer = aiResponse.text || "Unable to generate answer.";
 
@@ -70,10 +71,17 @@ Formatting rules for ${marks} Marks:
       cached: false,
     });
   } catch (error: any) {
-    console.error("RAG answer generation error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to generate answer" },
-      { status: 500 }
-    );
-  }
+  console.error("RAG answer generation error:", error);
+  const msg = String(error?.message || "");
+  const isBusy = error?.status === 503 || msg.includes("503") || msg.includes("UNAVAILABLE");
+
+  return NextResponse.json(
+    {
+      error: isBusy
+        ? "AI servers are temporarily busy. Please try again in a few seconds."
+        : "Failed to generate answer. Please try again.",
+    },
+    { status: isBusy ? 503 : 500 }
+  );
+}
 }

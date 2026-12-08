@@ -16,7 +16,7 @@ export interface IQuestion extends Document {
   embedding: number[];       // Array of numbers from Gemini Embedding API for Vector Search
   appearances:IAppearance[];
   repeatCount: number;       // Automatically equals appearances.length
-  cachedAiAnswer?: Record<string, string>; // Saved RAG answer so you don't pay API cost twice!
+  cachedAiAnswers?: Record<string, string>; // Saved RAG answer so you don't pay API cost twice!
 }
 
 const QuestionSchema = new Schema<IQuestion>({
@@ -34,7 +34,7 @@ const QuestionSchema = new Schema<IQuestion>({
     },
   ],
   repeatCount: { type: Number, default: 1, index: true },
-  cachedAiAnswer: { //In Mongoose, type: Map with of: String defines a key-value dictionary where the keys are dynamic strings and every value must be a String.
+  cachedAiAnswers: { //In Mongoose, type: Map with of: String defines a key-value dictionary where the keys are dynamic strings and every value must be a String.
     type: Map,
     of: String,
     default: {},

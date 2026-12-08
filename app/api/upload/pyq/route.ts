@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
     const base64Pdf = Buffer.from(bytes).toString("base64");
 
     const pdfResponse = await generateContentWithRetry({
-      model: "gemini-flash-latest",
+      model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
       contents: [
         {
           inlineData: {

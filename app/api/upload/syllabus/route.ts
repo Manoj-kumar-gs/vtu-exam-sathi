@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
 
     // Step 1: Extract Subject, 5 Modules, Lab Experiments (with description & viva Q&A), and YouTube URLs
     const pdfResponse = await generateContentWithRetry({
-      model: "gemini-flash-latest",
+      model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
       contents: [
         {
           inlineData: {
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
       );
 
       const mapResponse = await generateContentWithRetry({
-        model: "gemini-flash-latest",
+        model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
         contents: `
           Match each YouTube video below to the most relevant VTU Module (1-5) or Lab Experiment (use moduleNumber: 0 for labs) from this syllabus.
           

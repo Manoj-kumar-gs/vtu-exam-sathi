@@ -6,7 +6,6 @@ import { generateQuestionEmbedding } from "@/lib/embeddings";
 export async function GET(req: NextRequest) {
   try {
     await connectDB();
-
     const { searchParams } = new URL(req.url);
     const subjectCode = searchParams.get("subjectCode")?.trim().toUpperCase();
     const moduleNumber = searchParams.get("module"); // e.g., "1" to "5"

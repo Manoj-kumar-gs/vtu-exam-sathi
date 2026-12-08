@@ -229,7 +229,7 @@ function QuestionAnswerContent() {
                                     className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition flex items-center gap-1.5 ${selectedMarks === m
                                         ? "bg-indigo-600 text-white"
                                         : "bg-slate-800 text-slate-300 hover:bg-slate-700"
-                                        }`}
+                                        } cursor-pointer`}
                                 >
                                     {m} Marks
                                     {hasCached && (
@@ -265,7 +265,7 @@ function QuestionAnswerContent() {
                         <button
                             onClick={handleGenerateAnswer}
                             disabled={generating}
-                            className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition"
+                            className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition cursor-pointer"
                         >
                             {generating
                                 ? `Generating ${selectedMarks}M Answer...`

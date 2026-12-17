@@ -1,4 +1,3 @@
-// app/api/upload/pyq/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { promise, z } from "zod";
 import { connectDB } from "@/lib/mongodb";
@@ -9,15 +8,15 @@ import { generateQuestionEmbedding } from "@/lib/embeddings";
 import { generateContentWithRetry } from "@/lib/gemini";
 const SIMILARITY_THRESHOLD = 0.92;
 
+export const maxDuration = 60;
+
 export async function POST(req: NextRequest) {
   try {
-    // 1. Admin authentication
     const adminKey = req.headers.get("x-admin-key");
     if (adminKey !== process.env.ADMIN_SECRET_KEY) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // 2. Read PDF file and subjectCode from FormData
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
     const rawSubjectCode = formData.get("subjectCode") as string | null;
@@ -36,7 +35,6 @@ export async function POST(req: NextRequest) {
     }
     const subjectCode = normalizeSubjectCode(rawSubjectCode.trim().toUpperCase());
 
-    // 3. Fetch the Subject syllabus so Gemini maps questions to exact modules
     await connectDB();
     const subject = await Subject.findOne({ subjectCode });
     if (!subject) {
@@ -76,7 +74,6 @@ export async function POST(req: NextRequest) {
       JSON.parse(pdfResponse.text || "{}")
     );
 
-    // 5. Duplicate paper guard: prevent inflating repeatCount if this paper was already uploaded
     if (subject.ingestedPapers.includes(parsedPyq.examYear)) {
       return NextResponse.json(
         {
@@ -89,7 +86,6 @@ export async function POST(req: NextRequest) {
     let insertedCount = 0;
     let mergedCount = 0;
 
-    // 6. Embed each question and compare only against previously uploaded papers
     for (const q of parsedPyq.questions) {
       const embedding = await generateQuestionEmbedding(q.canonicalText);
 
@@ -101,7 +97,7 @@ export async function POST(req: NextRequest) {
             queryVector: embedding,
             numCandidates: 50,
             limit: 1,
-            filter: { subjectCode }, // Uses only your existing indexed field
+            filter: { subjectCode },
           },
         },
         {
@@ -127,6 +123,9 @@ export async function POST(req: NextRequest) {
       );
 
       if (bestMatch && bestMatch.score >= SIMILARITY_THRESHOLD && !alreadyMergedFromThisPaper) {
+        if (alreadyMergedFromThisPaper) {
+          continue;
+        }
         await Question.findByIdAndUpdate(bestMatch._id, {
           $push: { appearances: newAppearance },
           $inc: { repeatCount: 1 },
@@ -146,7 +145,6 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 7. Record this examYear in Subject.ingestedPapers
     await Subject.findByIdAndUpdate(subject._id, {
       $addToSet: { ingestedPapers: parsedPyq.examYear },
     });

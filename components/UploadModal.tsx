@@ -16,7 +16,7 @@ interface UploadModalProps {
   onUploadComplete: (tab: "syllabus" | "pyq", subjectCode?: string) => void;
 }
 
-const MAX_DIRECT_BYTES = 4 * 1024 * 1024; // 4.0 MB guard below Vercel's 4.5 MB body cap
+const MAX_DIRECT_BYTES = 4 * 1024 * 1024;
 
 export default function UploadModal({
   subjects,
@@ -25,7 +25,6 @@ export default function UploadModal({
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"syllabus" | "pyq">("syllabus");
 
-  // Auth & form state
   const [adminKey, setAdminKey] = useState("");
   const [subjectCode, setSubjectCode] = useState(subjects[0]?.subjectCode || "");
   const [file, setFile] = useState<File | null>(null);

@@ -1,4 +1,3 @@
-// models/Subject.ts
 import mongoose, { Schema, Document } from "mongoose";
 
 export interface IModule {
@@ -22,7 +21,7 @@ export interface ILabExperiment {
 export interface IYoutubeResource {
   url: string;
   title: string;
-  moduleNumber: number; // 1-5 for theory modules, 0 for lab experiments
+  moduleNumber: number;
   topicName: string;
 }
 

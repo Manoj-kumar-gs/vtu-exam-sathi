@@ -17,39 +17,63 @@ export default function PyqBank({ subjectCode, ingestedPapers }: PyqBankProps) {
   const [selectedYear, setSelectedYear] = useState("");
   const [onlyRepeated, setOnlyRepeated] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [retryTick, setRetryTick] = useState(0);
 
-  // Reset filters when user switches to a different subject
   useEffect(() => {
     setSelectedModule("");
     setSelectedYear("");
     setSearchInput("");
     setActiveQuery("");
+    setError("");
   }, [subjectCode]);
 
-  // Fetch questions whenever subject or filters change
   useEffect(() => {
     if (!subjectCode) return;
 
+    const controller = new AbortController();
+
     async function loadQuestions() {
       setLoading(true);
+      setError("");
       try {
         const params = new URLSearchParams({ subjectCode });
         if (selectedModule) params.set("module", selectedModule);
         if (selectedYear) params.set("examYear", selectedYear);
         if (activeQuery) params.set("q", activeQuery);
 
-        const res = await fetch(`/api/vector_search?${params.toString()}`);
-        const data = await res.json();
+        const res = await fetch(`/api/vector_search?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          throw new Error(
+            data.error || `Failed to load questions (HTTP ${res.status})`
+          );
+        }
+
         setQuestions(data.questions || []);
-      } catch (err) {
+      } catch (err: any) {
+        if (err?.name === "AbortError") return;
+
         console.error("Failed to load questions:", err);
+        setQuestions([]);
+        setError(
+          err?.message ||
+            "Unable to load questions. Please check your connection and try again."
+        );
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     }
 
     loadQuestions();
-  }, [subjectCode, selectedModule, selectedYear, activeQuery]);
+
+    return () => controller.abort();
+  }, [subjectCode, selectedModule, selectedYear, activeQuery, retryTick]);
 
   const displayedQuestions = onlyRepeated
     ? questions.filter((q) => q.repeatCount >= 2)
@@ -64,7 +88,10 @@ export default function PyqBank({ subjectCode, ingestedPapers }: PyqBankProps) {
     <div className="space-y-4">
       {/* Search & Filter Bar */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-        <form onSubmit={handleSearchSubmit} className="flex flex-col sm:flex-row gap-2">
+        <form
+          onSubmit={handleSearchSubmit}
+          className="flex flex-col sm:flex-row gap-2"
+        >
           <input
             type="text"
             value={searchInput}
@@ -98,7 +125,7 @@ export default function PyqBank({ subjectCode, ingestedPapers }: PyqBankProps) {
             onChange={(e) => setSelectedModule(e.target.value)}
             className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 cursor-pointer"
           >
-            <option value="">All Modules (1–5)</option>
+            <option value="">All Modules (1-5)</option>
             {[1, 2, 3, 4, 5].map((m) => (
               <option key={m} value={String(m)}>
                 Module {m}
@@ -134,7 +161,10 @@ export default function PyqBank({ subjectCode, ingestedPapers }: PyqBankProps) {
       {/* Results Header */}
       <div className="flex items-center justify-between text-xs text-slate-400 px-1">
         <span>
-          Showing <strong className="text-slate-200">{displayedQuestions.length}</strong>{" "}
+          Showing{" "}
+          <strong className="text-slate-200">
+            {displayedQuestions.length}
+          </strong>{" "}
           {activeQuery ? `semantic matches for "${activeQuery}"` : "questions"}
         </span>
         <span>Click any question to generate AI exam answer →</span>
@@ -144,6 +174,25 @@ export default function PyqBank({ subjectCode, ingestedPapers }: PyqBankProps) {
       {loading ? (
         <div className="py-12 text-center text-sm text-slate-400 animate-pulse">
           Fetching questions...
+        </div>
+      ) : error ? (
+        <div
+          role="alert"
+          className="bg-red-500/10 border border-red-500/30 rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+        >
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-red-300">
+              Could not load questions
+            </p>
+            <p className="text-xs text-red-200/80">{error}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setRetryTick((n) => n + 1)}
+            className="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-200 transition cursor-pointer shrink-0"
+          >
+            Try Again
+          </button>
         </div>
       ) : displayedQuestions.length === 0 ? (
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-sm text-slate-400">
@@ -165,7 +214,7 @@ export default function PyqBank({ subjectCode, ingestedPapers }: PyqBankProps) {
                   {q.topicTag}
                 </span>
                 {q.repeatCount >= 2 && (
-                  <span className="px-2 py-0.5 text-xs font-semibold rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  <span className="px-2 py-0.5 text-xs font-semibold rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
                     Asked {q.repeatCount}x
                   </span>
                 )}

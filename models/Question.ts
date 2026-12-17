@@ -1,4 +1,3 @@
-// models/Question.ts
 import mongoose, { Schema, Document } from "mongoose";
 
 export interface IAppearance {
@@ -9,14 +8,14 @@ export interface IAppearance {
 }
 
 export interface IQuestion extends Document {
-  subjectCode: string;       // Links to Subject (e.g., "BPHYS102")
-  moduleNumber: number;      // 1 to 5 (mapped by AI using Syllabus)
-  canonicalText: string;     // The main question text shown to students
-  topicTag: string;          // Short sub-topic from syllabus (e.g., "Laser Action")
-  embedding: number[];       // Array of numbers from Gemini Embedding API for Vector Search
+  subjectCode: string;  
+  moduleNumber: number;  
+  canonicalText: string; 
+  topicTag: string;       
+  embedding: number[];      
   appearances:IAppearance[];
-  repeatCount: number;       // Automatically equals appearances.length
-  cachedAiAnswers?: Record<string, string>; // Saved RAG answer so you don't pay API cost twice!
+  repeatCount: number;      
+  cachedAiAnswers?: Map<string, string>;
 }
 
 const QuestionSchema = new Schema<IQuestion>({
@@ -24,7 +23,7 @@ const QuestionSchema = new Schema<IQuestion>({
   moduleNumber: { type: Number, required: true, min: 1, max: 5 },
   canonicalText: { type: String, required: true },
   topicTag: { type: String, required: true },
-  embedding: { type: [Number], required: true }, // Used by MongoDB $vectorSearch
+  embedding: { type: [Number], required: true }, 
   appearances: [
     {
       examYear: { type: String, required: true },

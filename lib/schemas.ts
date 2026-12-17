@@ -1,7 +1,5 @@
-// lib/schemas.ts
 import { z } from "zod";
 
-// 1A. Schema for extracting Syllabus PDF + generating Lab Descriptions & Viva Q&A
 export const SyllabusExtractionSchema = z.object({
   subjectCode: z.string().describe("Primary Semester-1 VTU subject code only, without '/202', e.g., '1BCHES102' instead of '1BCHES102/202'"),
   name: z.string().describe("Full subject title from the syllabus"),
@@ -42,7 +40,6 @@ export const SyllabusExtractionSchema = z.object({
     .describe("Extract all YouTube URLs if listed under Web links/Video Lectures; otherwise return an empty array"),
 });
 
-// 1B. Schema for mapping oEmbed video titles to Module Number & Topic Name
 export const VideoMappingSchema = z.object({
   mappedVideos: z.array(
     z.object({
@@ -61,7 +58,6 @@ export const VideoMappingSchema = z.object({
   ),
 });
 
-// 2. Schema for extracting all questions from a single VTU PYQ PDF
 export const PyqExtractionSchema = z.object({
   examYear: z.string().describe("Exam session and year printed on the paper, e.g., 'Jan 2025' or 'July 2024'"),
   questions: z.array(

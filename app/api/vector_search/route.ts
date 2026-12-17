@@ -8,10 +8,9 @@ export async function GET(req: NextRequest) {
     await connectDB();
     const { searchParams } = new URL(req.url);
     const subjectCode = searchParams.get("subjectCode")?.trim().toUpperCase();
-    const moduleNumber = searchParams.get("module"); // e.g., "1" to "5"
-    const examYear = searchParams.get("examYear"); // e.g., "January 2025"
-    const query = searchParams.get("q")?.trim(); // Student's semantic search text
-
+    const moduleNumber = searchParams.get("module"); 
+    const examYear = searchParams.get("examYear"); 
+    const query = searchParams.get("q")?.trim(); 
     if (!subjectCode) {
       return NextResponse.json(
         { error: "subjectCode query parameter is required" },
@@ -19,7 +18,6 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // Mode A: Semantic Vector Search when student types a search query (?q=...)
     if (query) {
       const queryVector = await generateQuestionEmbedding(query);
 
@@ -39,7 +37,7 @@ export async function GET(req: NextRequest) {
         },
         {
           $project: {
-            embedding: 0, // Exclude heavy 768-float array
+            embedding: 0,
           },
         },
         {
@@ -57,7 +55,6 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ questions });
     }
 
-    // Mode B: Standard filtered fetch sorted by most repeated questions first
     const mongoFilter: Record<string, any> = { subjectCode };
     if (moduleNumber) mongoFilter.moduleNumber = Number(moduleNumber);
     if (examYear) mongoFilter["appearances.examYear"] = examYear;

@@ -1,4 +1,3 @@
-// lib/gemini.ts
 import { GoogleGenAI } from "@google/genai";
 
 export const ai = new GoogleGenAI({
@@ -57,13 +56,11 @@ export async function generateContentWithRetry(
         const status = error?.status;
         const msg = String(error?.message || "");
 
-        // Jump straight to next model if model ID isn't found
         if (status === 404 || msg.includes("NOT_FOUND")) {
           console.warn(`Model ${model} not found (404), trying next model...`);
           break;
         }
 
-        // Stop immediately on permanent client errors (e.g., 400 / 403)
         if (!isRetryableError(error)) {
           throw error;
         }

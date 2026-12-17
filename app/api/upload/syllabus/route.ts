@@ -1,4 +1,3 @@
-// app/api/upload/syllabus/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectDB } from "@/lib/mongodb";
@@ -17,6 +16,8 @@ async function fetchYoutubeTitle(url: string): Promise<string> {
     return "VTU Reference Lecture";
   }
 }
+
+export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   try {
